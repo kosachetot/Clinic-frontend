@@ -37,7 +37,41 @@ const formError = ref('')
 const fieldErrors = ref<Record<string, string[]>>({})
 
 const required = (v: unknown) => (v !== '' && v !== null && v !== undefined) || 'This field is required'
-const labelOf = (field: FieldDef) => (field.required ? `${field.label} *` : field.label)
+// Blood pressure: a normal 1st reading is enough; otherwise the 2nd and 3rd are required.
+// Same cut-offs as PhilpenAssessment::bpCategory on the backend.
+const FOLLOW_UP_BP = ['bp2', 'bp3']
+
+const firstBpStatus = computed<'normal' | 'abnormal' | null>(() => {
+  const match = String(form.value.bp1 ?? '').trim().match(/^(\d{2,3})\s*\/\s*(\d{2,3})$/)
+  if (!match)
+    return null
+
+  return Number(match[1]) < 120 && Number(match[2]) < 80 ? 'normal' : 'abnormal'
+})
+
+watch(firstBpStatus, status => {
+  if (status === 'normal') {
+    for (const key of FOLLOW_UP_BP)
+      form.value[key] = ''
+  }
+})
+
+const isFollowUpBp = (field: FieldDef) => FOLLOW_UP_BP.includes(field.key)
+const isRequired = (field: FieldDef) => !!field.required || (isFollowUpBp(field) && firstBpStatus.value === 'abnormal')
+const isDisabled = (field: FieldDef) => isFollowUpBp(field) && firstBpStatus.value === 'normal'
+
+const hintOf = (field: FieldDef) => {
+  if (!isFollowUpBp(field))
+    return undefined
+  if (firstBpStatus.value === 'normal')
+    return '1st reading is normal, not needed'
+  if (firstBpStatus.value === 'abnormal')
+    return '1st reading is not normal, required'
+
+  return undefined
+}
+
+const labelOf = (field: FieldDef) => (isRequired(field) ? `${field.label} *` : field.label)
 
 function initForm() {
   const base: Record<string, any> = {}
@@ -265,7 +299,10 @@ async function submit() {
                   v-model="form[field.key]"
                   :type="field.type === 'date' ? 'date' : 'text'"
                   :label="labelOf(field)"
-                  :rules="field.required ? [required] : []"
+                  :rules="isRequired(field) ? [required] : []"
+                  :disabled="isDisabled(field)"
+                  :hint="hintOf(field)"
+                  persistent-hint
                   :error-messages="fieldErrors[field.key]"
                 />
               </VCol>

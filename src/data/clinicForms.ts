@@ -146,7 +146,7 @@ export const philpenConfig: RecordsConfig = {
     },
     {
       title: 'Blood pressure',
-      note: 'Enter each reading as systolic/diastolic, e.g. 120/80 (mmHg). The average of the 2nd and 3rd readings and the category are computed automatically when saved.',
+      note: 'Enter each reading as systolic/diastolic, e.g. 120/80 (mmHg). If the 1st reading is normal (below 120/80), it is used as the result and the 2nd and 3rd readings are not needed. Otherwise, enter the 2nd and 3rd readings; their average and the category are computed automatically when saved.',
       fields: [
         { key: 'bp1', label: '1st reading (mmHg, e.g. 120/80)', type: 'text', md: 4 },
         { key: 'bp2', label: '2nd reading (mmHg, e.g. 120/80)', type: 'text', md: 4 },

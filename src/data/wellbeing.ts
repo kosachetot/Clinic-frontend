@@ -215,7 +215,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
             philpen.blood_pressure.severe,
           ],
           colors: [OK, AMBER, ORANGE, RISK, DARK_RED],
-          note: 'Based on the average of the 2nd and 3rd readings of the PhilPEN assessment.',
+          note: 'Based on the 1st reading of the PhilPEN assessment when it is normal, otherwise the average of the 2nd and 3rd readings.',
         },
         {
           id: 'blood-pressure-risk',
