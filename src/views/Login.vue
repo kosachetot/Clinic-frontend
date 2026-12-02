@@ -2,13 +2,13 @@
 import axios from 'axios'
 import { useRouter } from 'vue-router'
 import { VForm } from 'vuetify/components/VForm'
-import bagongPilipinasLogo from '@images/logos/bagong-pilipinas.png'
-import doh12Logo from '@images/logos/doh12-logo.png'
-import dohLogo from '@images/logos/doh-logo.png'
 import { API_URL, saveLogin } from '@/utils/api'
+import bagongPilipinasLogo from '@images/logos/bagong-pilipinas.png'
+import dohLogo from '@images/logos/doh-logo.png'
+import doh12Logo from '@images/logos/doh12-logo.png'
 
 // Edit these texts anytime
-const SYSTEM_NAME = 'CLINIC'
+const SYSTEM_NAME = 'SOX Clinic System'
 const AGENCY_NAME = 'DEPARTMENT OF HEALTH'
 const OFFICE_NAME = 'CENTER FOR HEALTH DEVELOPMENT SOCCSKSARGEN REGION'
 
@@ -23,7 +23,7 @@ const floatingIcons = [
   { icon: 'mdi-hospital-box-outline', size: 28, left: '92%', duration: '18s', delay: '5s' },
 ]
 
-type LoginResponse = {
+interface LoginResponse {
   message: string
   token: string
   user: {
@@ -162,7 +162,7 @@ async function handleLogin() {
                 icon="mdi-hospital-building"
                 size="28"
               />
-              <span class="text-h6">{{ SYSTEM_NAME }} MANAGEMENT SYSTEM</span>
+              <span class="text-h6">{{ SYSTEM_NAME }}</span>
             </div>
             <p class="text-body-2 text-white mt-2 brand-tagline">
               Quality healthcare for every Filipino.
@@ -199,7 +199,7 @@ async function handleLogin() {
             Welcome back
           </h4>
           <p class="text-body-1 text-medium-emphasis mb-6">
-            Sign in to the {{ SYSTEM_NAME }} system
+            Sign in to the {{ SYSTEM_NAME }}
           </p>
 
           <VAlert
@@ -256,7 +256,7 @@ async function handleLogin() {
 </template>
 
 <style lang="scss">
-@use "@styles/pages/auth.scss";
+@use "@styles/pages/auth";
 </style>
 
 <style lang="scss" scoped>
@@ -272,10 +272,10 @@ async function handleLogin() {
 .brand-panel {
   position: relative;
   overflow: hidden;
-  min-block-size: 32rem;
+  animation: gradient-shift 18s ease infinite;
   background: linear-gradient(-45deg, #0b4f8a, #0a7ea4, #12a58a, #0b6fa8);
   background-size: 400% 400%;
-  animation: gradient-shift 18s ease infinite;
+  min-block-size: 32rem;
 }
 
 .brand-content {
@@ -291,47 +291,46 @@ async function handleLogin() {
 
 .floating-icon {
   position: absolute;
-  inset-block-end: -40px;
-  color: #fff;
-  opacity: 0;
-  animation-name: float-up;
   animation-iteration-count: infinite;
+  animation-name: float-up;
   animation-timing-function: linear;
+  color: #fff;
+  inset-block-end: -40px;
+  opacity: 0;
 }
 
 .ecg {
   position: absolute;
-  inset-block-end: 36px;
-  inset-inline: 0;
   block-size: 80px;
   inline-size: 100%;
+  inset-block-end: 36px;
+  inset-inline: 0;
   opacity: 0.35;
 
   path {
+    animation: ecg-draw 4s linear infinite;
     fill: none;
     stroke: #fff;
+    stroke-dasharray: 1000;
+    stroke-dashoffset: 1000;
     stroke-linecap: round;
     stroke-linejoin: round;
     stroke-width: 2.5;
-    stroke-dasharray: 1000;
-    stroke-dashoffset: 1000;
-    animation: ecg-draw 4s linear infinite;
   }
 }
 
 .logo-circle {
-  
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0.001px;
   block-size: 88px;
   inline-size: 88px;
-  padding: .001px;
 
   img {
+    border-radius: 50%;
     max-block-size: 100%;
     max-inline-size: 100%;
-    border-radius: 50%;
     object-fit: contain;
   }
 }
@@ -343,7 +342,6 @@ async function handleLogin() {
   block-size: 100px;
   inline-size: auto;
   object-fit: contain;
-  
 }
 
 .brand-divider {
@@ -368,6 +366,7 @@ async function handleLogin() {
   }
   15% { opacity: 0.35; }
   85% { opacity: 0.25; }
+
   100% {
     opacity: 0;
     transform: translateY(-34rem) rotate(40deg);
