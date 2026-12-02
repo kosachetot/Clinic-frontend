@@ -33,22 +33,6 @@ const router = createRouter({
       },
     },
     {
-      path: '/register',
-      name: 'register',
-      component: () => import('@/views/Register.vue'),
-      meta: {
-        layout: 'blank',
-      },
-    },
-    {
-      path: '/forgot-password',
-      name: 'forgot-password',
-      component: () => import('@/views/ForgotPassword.vue'),
-      meta: {
-        layout: 'blank',
-      },
-    },
-    {
       path: '/philpen-assessments',
       name: 'philpen-assessments',
       component: () => import('@/views/PhilpenAssessments.vue'),
