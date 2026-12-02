@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { useRouter } from 'vue-router'
 import avatar from '@images/avatars/default-user.png'
+import { api, clearLogin } from '@/utils/api'
 
 interface StoredUser {
   id: number
@@ -26,8 +27,16 @@ onMounted(() => {
   user.value = stored ? JSON.parse(stored) : null
 })
 
-function logout() {
-  localStorage.removeItem('user')
+async function logout() {
+  // Revoke the token on the server; log out locally even if that fails
+  try {
+    await api.post('/logout')
+  }
+  catch {
+    // Already expired or server unreachable: nothing more to revoke
+  }
+
+  clearLogin()
   router.push({ name: 'login' })
 }
 </script>

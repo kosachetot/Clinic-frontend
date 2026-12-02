@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { getToken } from '@/utils/api'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -83,7 +84,9 @@ const router = createRouter({
 })
 
 router.beforeEach(to => {
-  const isLoggedIn = !!localStorage.getItem('user')
+  // The backend checks the token on every request; this only decides which page to show.
+  // Old logins from before tokens were added have no token and must log in again.
+  const isLoggedIn = !!localStorage.getItem('user') && !!getToken()
 
   // Not logged in: only the login page is allowed
   if (!isLoggedIn && to.name !== 'login')

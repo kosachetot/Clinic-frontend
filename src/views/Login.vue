@@ -5,8 +5,7 @@ import { VForm } from 'vuetify/components/VForm'
 import bagongPilipinasLogo from '@images/logos/bagong-pilipinas.png'
 import doh12Logo from '@images/logos/doh12-logo.png'
 import dohLogo from '@images/logos/doh-logo.png'
-
-const API_URL = 'http://127.0.0.1:8000/api'
+import { API_URL, saveLogin } from '@/utils/api'
 
 // Edit these texts anytime
 const SYSTEM_NAME = 'CLINIC'
@@ -26,6 +25,7 @@ const floatingIcons = [
 
 type LoginResponse = {
   message: string
+  token: string
   user: {
     id: number
     emp_id: number
@@ -62,7 +62,7 @@ async function handleLogin() {
       { headers: { Accept: 'application/json' } },
     )
 
-    localStorage.setItem('user', JSON.stringify(data.user))
+    saveLogin(data.token, data.user)
     await router.push({ name: 'home' })
   }
   catch (error) {
