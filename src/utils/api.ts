@@ -1,7 +1,9 @@
 import axios from 'axios'
 
-// Base URL of the Laravel API (change this when the backend moves to a server)
-export const API_URL = 'http://127.0.0.1:8000/api'
+// Base URL of the Laravel API. Set VITE_API_URL in .env.local (development) or
+// .env.production.local (server build); see .env.example. It is read at build time,
+// so run "npm run build" again after changing it.
+export const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api'
 
 const TOKEN_KEY = 'token'
 const USER_KEY = 'user'
