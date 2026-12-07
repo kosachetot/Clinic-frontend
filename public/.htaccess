@@ -15,7 +15,15 @@ Options -Indexes
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
     Header always set X-Frame-Options "DENY"
-    Header always set Content-Security-Policy "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+    # Content-Security-Policy: only this site's own files may run.
+    #   connect-src: the backend API address comes from the CLINIC_API_ORIGIN variable, set in
+    #                the server's Apache config (not here, so internal addresses stay out of git):
+    #                    SetEnv CLINIC_API_ORIGIN "http://<backend-host>:<port>"
+    #                It must match VITE_API_URL. If it is missing, the app cannot reach the API.
+    #   fonts.googleapis.com / fonts.gstatic.com: the Public Sans font (plugins/webfontloader.ts)
+    #   style-src 'unsafe-inline': required by Vuetify, which writes its theme as inline styles.
+    #   data: / blob: : icons are data: SVGs; Excel and PowerPoint exports are built as blobs.
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: %{CLINIC_API_ORIGIN}e; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
     Header always unset X-Powered-By
