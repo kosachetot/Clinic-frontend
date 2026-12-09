@@ -58,6 +58,11 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 5000,
   },
+  // Adds <meta property="csp-nonce" nonce="__CSP_NONCE__"> to the built index.html.
+  // public/index.php replaces the placeholder with a fresh random nonce on every request.
+  html: {
+    cspNonce: '__CSP_NONCE__',
+  },
   optimizeDeps: {
     exclude: ['vuetify'],
     entries: [

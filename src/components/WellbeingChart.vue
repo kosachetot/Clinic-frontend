@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import VueApexCharts from 'vue3-apexcharts'
 import { useTheme } from 'vuetify'
 import type { ChartDef } from '@/data/wellbeing'
+import { cspNonce } from '@/utils/cspNonce'
 
 const props = withDefaults(defineProps<{
   chart: ChartDef
@@ -52,6 +53,8 @@ const options = computed<ApexOptions>(() => {
       fontFamily: 'inherit',
       foreColor: textColor.value,
       background: 'transparent',
+      // ApexCharts adds <style> tags, which the CSP only allows with the nonce
+      nonce: cspNonce,
     },
     colors: colors.value,
     theme: { mode: isDark.value ? 'dark' : 'light' },

@@ -6,6 +6,7 @@ import { icons } from './icons'
 import theme from '@plugins/vuetify/theme'
 import defaults from '@plugins/vuetify/defaults'
 import i18n from '@plugins/i18n'
+import { cspNonce } from '@/utils/cspNonce'
 
 import '@styles/skins/index.scss'
 import '@styles/vuetify/_overrides.scss'
@@ -19,7 +20,8 @@ export default createVuetify({
   aliases: {
     ApiBtn: VBtn,
   },
-  theme,
+  // The theme is written into a <style> tag, which the CSP only allows with the nonce
+  theme: { ...theme, cspNonce },
   defaults,
   icons,
   locale: {

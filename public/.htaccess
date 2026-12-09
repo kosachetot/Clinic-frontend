@@ -1,13 +1,19 @@
 # Apache settings for the built Clinic frontend (copied into dist/ by "npm run build").
 
+# The app page is served by index.php, which adds a fresh CSP nonce to index.html
+DirectoryIndex index.php
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Single-page app: send every path that is not a real file to index.html,
+    # Direct requests for index.html also go through index.php
+    RewriteRule ^index\.html$ index.php [L]
+
+    # Single-page app: send every path that is not a real file to the app page,
     # so reloading /philpen-assessments does not give a 404
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteRule ^ index.html [L]
+    RewriteRule ^ index.php [L]
 </IfModule>
 
 Options -Indexes
@@ -15,24 +21,20 @@ Options -Indexes
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
     Header always set X-Frame-Options "DENY"
-    # Content-Security-Policy: only this site's own files may run.
+    # Content-Security-Policy for everything except the app page (index.php sets its own,
+    # with a nonce). Files here are scripts, styles, images and Apache error pages,
+    # none of which need inline styles.
     #   connect-src: the backend API address comes from the CLINIC_API_ORIGIN variable, set in
     #                the server's Apache config (not here, so internal addresses stay out of git):
-    #                    SetEnv CLINIC_API_ORIGIN "http://<backend-host>:<port>"
+    #                    SetEnv CLINIC_API_ORIGIN "https://<backend-host>:<port>"
     #                It must match VITE_API_URL. If it is missing, the app cannot reach the API.
     #   fonts.googleapis.com / fonts.gstatic.com: the Public Sans font (plugins/webfontloader.ts)
-    #   style-src 'unsafe-inline': required by Vuetify, which writes its theme as inline styles.
     #   data: / blob: : icons are data: SVGs; Excel and PowerPoint exports are built as blobs.
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: %{CLINIC_API_ORIGIN}e; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: %{CLINIC_API_ORIGIN}e; worker-src 'self' blob:; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'" "expr=%{REQUEST_FILENAME} !~ m#index\.php$#"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
     Header always unset X-Powered-By
 
     # Only sent over HTTPS
     Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
-
-    # index.html must never be cached, so users always get the latest build
-    <FilesMatch "index\.html$">
-        Header set Cache-Control "no-cache"
-    </FilesMatch>
 </IfModule>
