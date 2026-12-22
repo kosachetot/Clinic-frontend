@@ -37,9 +37,12 @@ const formError = ref('')
 const fieldErrors = ref<Record<string, string[]>>({})
 
 const required = (v: unknown) => (v !== '' && v !== null && v !== undefined) || 'This field is required'
-// Blood pressure: a normal 1st reading is enough. Otherwise the 2nd is required;
-// a normal 2nd reading is enough, otherwise the 3rd is required too.
-// Same cut-offs as PhilpenAssessment::bpCategory on the backend.
+// Blood pressure: a 1st reading at or below the baseline is enough. Above it, the 2nd is
+// required; a 2nd reading at or below the baseline is enough, otherwise the 3rd is required too.
+// Same baseline as clinic.bp_baseline in the backend config/clinic.php.
+const BP_BASELINE = { systolic: 140, diastolic: 90 }
+const BASELINE_TEXT = `${BP_BASELINE.systolic}/${BP_BASELINE.diastolic}`
+
 type BpStatus = 'normal' | 'abnormal' | null
 
 function bpStatus(value: unknown): BpStatus {
@@ -47,7 +50,7 @@ function bpStatus(value: unknown): BpStatus {
   if (!match)
     return null
 
-  return Number(match[1]) < 120 && Number(match[2]) < 80 ? 'normal' : 'abnormal'
+  return Number(match[1]) <= BP_BASELINE.systolic && Number(match[2]) <= BP_BASELINE.diastolic ? 'normal' : 'abnormal'
 }
 
 const firstBpStatus = computed(() => bpStatus(form.value.bp1))
@@ -57,19 +60,19 @@ const secondBpStatus = computed(() => bpStatus(form.value.bp2))
 const followUpState = (key: string): { needed: boolean | null; reason: string } | null => {
   if (key === 'bp2') {
     if (firstBpStatus.value === 'normal')
-      return { needed: false, reason: '1st reading is normal, not needed' }
+      return { needed: false, reason: `1st reading is within ${BASELINE_TEXT}, not needed` }
     if (firstBpStatus.value === 'abnormal')
-      return { needed: true, reason: '1st reading is not normal, required' }
+      return { needed: true, reason: `1st reading is above ${BASELINE_TEXT}, required` }
 
     return { needed: null, reason: '' }
   }
   if (key === 'bp3') {
     if (firstBpStatus.value === 'normal')
-      return { needed: false, reason: '1st reading is normal, not needed' }
+      return { needed: false, reason: `1st reading is within ${BASELINE_TEXT}, not needed` }
     if (firstBpStatus.value === 'abnormal' && secondBpStatus.value === 'normal')
-      return { needed: false, reason: '2nd reading is normal, not needed' }
+      return { needed: false, reason: `2nd reading is within ${BASELINE_TEXT}, not needed` }
     if (firstBpStatus.value === 'abnormal' && secondBpStatus.value === 'abnormal')
-      return { needed: true, reason: '2nd reading is not normal, required' }
+      return { needed: true, reason: `2nd reading is above ${BASELINE_TEXT}, required` }
 
     return { needed: null, reason: '' }
   }
