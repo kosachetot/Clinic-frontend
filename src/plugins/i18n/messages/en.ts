@@ -1,5 +1,8 @@
 const en = {
   'Home': 'Home',
+  'PhilPEN Assessment': 'PhilPEN Assessment',
+  'Annual Medical Exam': 'Annual Medical Exam',
+  'Audit Trail': 'Audit Trail',
   'CRM': 'CRM',
   'Analytics': 'Analytics',
   'Operations': 'Operations',

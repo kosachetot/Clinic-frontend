@@ -37,39 +37,57 @@ const formError = ref('')
 const fieldErrors = ref<Record<string, string[]>>({})
 
 const required = (v: unknown) => (v !== '' && v !== null && v !== undefined) || 'This field is required'
-// Blood pressure: a normal 1st reading is enough; otherwise the 2nd and 3rd are required.
+// Blood pressure: a normal 1st reading is enough. Otherwise the 2nd is required;
+// a normal 2nd reading is enough, otherwise the 3rd is required too.
 // Same cut-offs as PhilpenAssessment::bpCategory on the backend.
-const FOLLOW_UP_BP = ['bp2', 'bp3']
+type BpStatus = 'normal' | 'abnormal' | null
 
-const firstBpStatus = computed<'normal' | 'abnormal' | null>(() => {
-  const match = String(form.value.bp1 ?? '').trim().match(/^(\d{2,3})\s*\/\s*(\d{2,3})$/)
+function bpStatus(value: unknown): BpStatus {
+  const match = String(value ?? '').trim().match(/^(\d{2,3})\s*\/\s*(\d{2,3})$/)
   if (!match)
     return null
 
   return Number(match[1]) < 120 && Number(match[2]) < 80 ? 'normal' : 'abnormal'
-})
+}
 
-watch(firstBpStatus, status => {
-  if (status === 'normal') {
-    for (const key of FOLLOW_UP_BP)
+const firstBpStatus = computed(() => bpStatus(form.value.bp1))
+const secondBpStatus = computed(() => bpStatus(form.value.bp2))
+
+// Why a follow-up reading is needed, not needed, or not decided yet
+const followUpState = (key: string): { needed: boolean | null; reason: string } | null => {
+  if (key === 'bp2') {
+    if (firstBpStatus.value === 'normal')
+      return { needed: false, reason: '1st reading is normal, not needed' }
+    if (firstBpStatus.value === 'abnormal')
+      return { needed: true, reason: '1st reading is not normal, required' }
+
+    return { needed: null, reason: '' }
+  }
+  if (key === 'bp3') {
+    if (firstBpStatus.value === 'normal')
+      return { needed: false, reason: '1st reading is normal, not needed' }
+    if (firstBpStatus.value === 'abnormal' && secondBpStatus.value === 'normal')
+      return { needed: false, reason: '2nd reading is normal, not needed' }
+    if (firstBpStatus.value === 'abnormal' && secondBpStatus.value === 'abnormal')
+      return { needed: true, reason: '2nd reading is not normal, required' }
+
+    return { needed: null, reason: '' }
+  }
+
+  return null
+}
+
+// Clear readings that are no longer needed
+watch([firstBpStatus, secondBpStatus], () => {
+  for (const key of ['bp2', 'bp3']) {
+    if (followUpState(key)?.needed === false)
       form.value[key] = ''
   }
 })
 
-const isFollowUpBp = (field: FieldDef) => FOLLOW_UP_BP.includes(field.key)
-const isRequired = (field: FieldDef) => !!field.required || (isFollowUpBp(field) && firstBpStatus.value === 'abnormal')
-const isDisabled = (field: FieldDef) => isFollowUpBp(field) && firstBpStatus.value === 'normal'
-
-const hintOf = (field: FieldDef) => {
-  if (!isFollowUpBp(field))
-    return undefined
-  if (firstBpStatus.value === 'normal')
-    return '1st reading is normal, not needed'
-  if (firstBpStatus.value === 'abnormal')
-    return '1st reading is not normal, required'
-
-  return undefined
-}
+const isRequired = (field: FieldDef) => !!field.required || followUpState(field.key)?.needed === true
+const isDisabled = (field: FieldDef) => followUpState(field.key)?.needed === false
+const hintOf = (field: FieldDef) => followUpState(field.key)?.reason || undefined
 
 const labelOf = (field: FieldDef) => (isRequired(field) ? `${field.label} *` : field.label)
 

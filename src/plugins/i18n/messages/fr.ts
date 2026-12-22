@@ -1,5 +1,8 @@
 const fr = {
   'Home': 'Maison',
+  'PhilPEN Assessment': 'PhilPEN Assessment',
+  'Annual Medical Exam': 'Annual Medical Exam',
+  'Audit Trail': 'Audit Trail',
   'CRM': 'CRM',
   'Analytics': 'Analytique',
   'Operations': 'Opération',

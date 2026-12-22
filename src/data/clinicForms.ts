@@ -134,7 +134,6 @@ export const philpenConfig: RecordsConfig = {
         { key: 'alcohol_intake', label: 'Alcohol intake', type: 'select', items: ALCOHOL },
         { key: 'physically_active', label: 'Physically active', type: 'bool' },
         { key: 'fruit_veg_intake', label: 'Fruit and vegetable intake', type: 'bool' },
-        { key: 'high_fat_salt_sugar', label: 'High fat, salt, sugar diet', type: 'bool' },
       ],
     },
     {
@@ -146,7 +145,7 @@ export const philpenConfig: RecordsConfig = {
     },
     {
       title: 'Blood pressure',
-      note: 'Enter each reading as systolic/diastolic, e.g. 120/80 (mmHg). If the 1st reading is normal (below 120/80), it is used as the result and the 2nd and 3rd readings are not needed. Otherwise, enter the 2nd and 3rd readings; their average and the category are computed automatically when saved.',
+      note: 'Enter each reading as systolic/diastolic, e.g. 120/80 (mmHg). If the 1st reading is normal (below 120/80), it is used as the result. Otherwise, enter the 2nd reading; if it is normal, it is used as the result. If the 2nd is still not normal, enter the 3rd reading; the average of the 2nd and 3rd is used. The category is computed automatically when saved.',
       fields: [
         { key: 'bp1', label: '1st reading (mmHg, e.g. 120/80)', type: 'text', md: 4 },
         { key: 'bp2', label: '2nd reading (mmHg, e.g. 120/80)', type: 'text', md: 4 },

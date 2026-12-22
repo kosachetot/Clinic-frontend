@@ -1,5 +1,8 @@
 const ar = {
   'Home': 'الصفحة الرئيسية',
+  'PhilPEN Assessment': 'PhilPEN Assessment',
+  'Annual Medical Exam': 'Annual Medical Exam',
+  'Audit Trail': 'Audit Trail',
   'CRM': 'إدارة علاقات العملاء',
   'Analytics': 'التحليلات',
   'Operations': 'العمليات',

@@ -44,7 +44,7 @@ export interface WellbeingStats {
     tobacco: { current: number; former_or_never: number; second_hand: number }
     alcohol: { heavy: number; occasional_or_none: number }
     physical_activity: { active: number; inactive: number }
-    nutrition: { high_fat_salt_sugar: number; no: number }
+    fruit_veg_intake: { adequate: number; inadequate: number }
     needs_counselling: number
     burnout: { fine: number; be_careful: number; candidate: number; burning_out: number }
     hypertension: { with: number; without: number; by_age_group: AgeGroups }
@@ -148,12 +148,12 @@ export function buildSections(stats: WellbeingStats): Section[] {
           colors: [BLUE, RISK],
         },
         {
-          id: 'nutrition',
-          title: 'Nutrition & Dietary Assessment',
+          id: 'fruit-veg-intake',
+          title: 'Fruit and Vegetable Intake',
           type: 'pie',
-          labels: ['High fat, salt, sugar', 'No'],
-          values: [philpen.nutrition.high_fat_salt_sugar, philpen.nutrition.no],
-          colors: [RISK, BLUE],
+          labels: ['Adequate', 'Inadequate'],
+          values: [philpen.fruit_veg_intake.adequate, philpen.fruit_veg_intake.inadequate],
+          colors: [BLUE, RISK],
         },
       ],
     },
@@ -215,7 +215,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
             philpen.blood_pressure.severe,
           ],
           colors: [OK, AMBER, ORANGE, RISK, DARK_RED],
-          note: 'Based on the 1st reading of the PhilPEN assessment when it is normal, otherwise the average of the 2nd and 3rd readings.',
+          note: 'Based on the first normal reading (1st or 2nd) of the PhilPEN assessment, otherwise the average of the 2nd and 3rd readings.',
         },
         {
           id: 'blood-pressure-risk',
