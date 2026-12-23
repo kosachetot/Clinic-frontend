@@ -119,7 +119,6 @@ export function buildSections(stats: WellbeingStats): Section[] {
             },
           ],
           colors: [BLUE, RISK],
-          note: 'Not yet assessed = division headcount minus recorded assessments.',
           list: PHILPEN_LIST,
         },
         {
@@ -254,7 +253,6 @@ export function buildSections(stats: WellbeingStats): Section[] {
           labels: ['With AME', 'Without AME'],
           values: [ame.coverage.with_ame, ame.coverage.without_ame],
           colors: [BLUE, RISK],
-          note: 'Without AME = total regular employees minus recorded exams.',
           list: AME_LIST,
         },
         {
