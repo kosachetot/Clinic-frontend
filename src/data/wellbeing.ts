@@ -15,7 +15,14 @@ export interface ChartDef {
   showPercent?: boolean
   colors?: string[]
   note?: string
+
+  // Coverage charts: clicking them lists the employees with / without a record.
+  // The first label (pie) or first series (bar) is "with a record".
+  list?: { type: 'philpen' | 'ame'; title: string; withLabel: string; withoutLabel: string }
 }
+
+const PHILPEN_LIST = { type: 'philpen', title: 'PhilPEN Assessment', withLabel: 'Assessed', withoutLabel: 'Not yet assessed' } as const
+const AME_LIST = { type: 'ame', title: 'Annual Medical Exam', withLabel: 'With AME', withoutLabel: 'Without AME' } as const
 
 export interface Stat { label: string; value: number; color?: string }
 
@@ -113,6 +120,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
           ],
           colors: [BLUE, RISK],
           note: 'Not yet assessed = division headcount minus recorded assessments.',
+          list: PHILPEN_LIST,
         },
         {
           id: 'family-history',
@@ -247,6 +255,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
           values: [ame.coverage.with_ame, ame.coverage.without_ame],
           colors: [BLUE, RISK],
           note: 'Without AME = total regular employees minus recorded exams.',
+          list: AME_LIST,
         },
         {
           id: 'ame-by-division',
@@ -265,6 +274,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
             },
           ],
           colors: [BLUE, RISK],
+          list: AME_LIST,
         },
         {
           id: 'ame-sex',

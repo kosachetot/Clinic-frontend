@@ -15,6 +15,11 @@ const props = withDefaults(defineProps<{
   large: false,
 })
 
+// A click on a bar segment or pie slice: series index (bars) and category / slice index
+const emit = defineEmits<{
+  select: [point: { seriesIndex: number; dataPointIndex: number }]
+}>()
+
 const theme = useTheme()
 const isDark = computed(() => theme.current.value.dark)
 const fontSize = computed(() => (props.large ? '18px' : '12px'))
@@ -53,9 +58,18 @@ const options = computed<ApexOptions>(() => {
       fontFamily: 'inherit',
       foreColor: textColor.value,
       background: 'transparent',
+
       // ApexCharts adds <style> tags, which the CSP only allows with the nonce
       nonce: cspNonce,
+      events: {
+        dataPointSelection: (_e: unknown, _ctx: unknown, config: { seriesIndex: number; dataPointIndex: number }) => {
+          emit('select', { seriesIndex: config.seriesIndex, dataPointIndex: config.dataPointIndex })
+        },
+      },
     },
+
+    // Clicking only opens a list: do not leave the slice / bar looking selected
+    states: { active: { filter: { type: 'none' } } },
     colors: colors.value,
     theme: { mode: isDark.value ? 'dark' : 'light' },
     tooltip: { y: { formatter: (v: number) => `${v} employees` } },

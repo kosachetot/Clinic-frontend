@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useEventListener, useFullscreen } from '@vueuse/core'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import CoverageListDialog from '@/components/CoverageListDialog.vue'
 import WellbeingChart from '@/components/WellbeingChart.vue'
 import {
   type ChartDef,
@@ -54,6 +55,30 @@ async function loadStats(year?: number | null) {
 }
 
 onMounted(() => loadStats())
+
+// ---------- Names behind the coverage charts ----------
+const coverage = ref({
+  open: false,
+  list: null as ChartDef['list'] | null,
+  status: 'without' as 'with' | 'without',
+  division: null as string | null,
+})
+
+// The first pie slice / first bar series is "with a record"; a bar also picks its division
+function openCoverage(chart: ChartDef, point?: { seriesIndex: number; dataPointIndex: number }) {
+  if (!chart.list)
+    return
+
+  const isBar = chart.type === 'bar'
+  const firstPart = isBar ? point?.seriesIndex === 0 : point?.dataPointIndex === 0
+
+  coverage.value = {
+    open: true,
+    list: chart.list,
+    status: point && firstPart ? 'with' : 'without',
+    division: isBar && point ? (chart.labels[point.dataPointIndex] ?? null) : null,
+  }
+}
 
 // ---------- Presentation mode ----------
 // Order: title, summary, then every section's charts (and stats)
@@ -347,6 +372,8 @@ function keyFigures(chart: ChartDef) {
                 <WellbeingChart
                   :chart="chart"
                   :height="280"
+                  :class="{ 'cursor-pointer': chart.list }"
+                  @select="point => openCoverage(chart, point)"
                 />
                 <p
                   v-if="chart.note"
@@ -354,6 +381,22 @@ function keyFigures(chart: ChartDef) {
                 >
                   {{ chart.note }}
                 </p>
+                <div
+                  v-if="chart.list"
+                  class="d-flex align-center justify-space-between flex-wrap gap-2 mt-2"
+                >
+                  <span class="text-caption text-medium-emphasis">
+                    Click a {{ chart.type === 'bar' ? 'bar' : 'slice' }} to see the names.
+                  </span>
+                  <VBtn
+                    size="small"
+                    variant="tonal"
+                    prepend-icon="mdi-account-search-outline"
+                    @click="openCoverage(chart)"
+                  >
+                    View employees
+                  </VBtn>
+                </div>
               </VCardText>
             </VCard>
           </VCol>
@@ -363,6 +406,15 @@ function keyFigures(chart: ChartDef) {
       <p class="text-caption text-medium-emphasis">
         Live data from the clinic database ({{ summary.year }}).
       </p>
+
+      <CoverageListDialog
+        v-model="coverage.open"
+        :list="coverage.list ?? null"
+        :year="summary.year"
+        :divisions="summary.divisions.map(d => d.code)"
+        :initial-status="coverage.status"
+        :initial-division="coverage.division"
+      />
     </template>
 
     <!-- Presentation mode -->
