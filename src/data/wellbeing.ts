@@ -19,7 +19,13 @@ export interface ChartDef {
   // Coverage charts: clicking them lists the employees with / without a record.
   // The first label (pie) or first series (bar) is "with a record".
   list?: { type: 'philpen' | 'ame'; title: string; withLabel: string; withoutLabel: string }
+
+  // Every other chart: the group in GET /api/dashboard/members and, for each label
+  // in order, its part (or parts, joined) in that group
+  members?: { group: string; parts: (string | string[])[] }
 }
+
+const members = (group: string, ...parts: (string | string[])[]) => ({ group, parts })
 
 const PHILPEN_LIST = { type: 'philpen', title: 'PhilPEN Assessment', withLabel: 'Assessed', withoutLabel: 'Not yet assessed' } as const
 const AME_LIST = { type: 'ame', title: 'Annual Medical Exam', withLabel: 'With AME', withoutLabel: 'Without AME' } as const
@@ -127,6 +133,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
           type: 'pie',
           labels: ['Yes', 'No'],
           values: [philpen.family_history.yes, philpen.family_history.no],
+          members: members('family_history', 'yes', 'no'),
           colors: [RISK, BLUE],
         },
         {
@@ -135,8 +142,8 @@ export function buildSections(stats: WellbeingStats): Section[] {
           type: 'pie',
           labels: ['Former / non-smoker', 'Current user'],
           values: [philpen.tobacco.former_or_never, philpen.tobacco.current],
+          members: members('tobacco', 'former_or_never', 'current'),
           colors: [BLUE, RISK],
-          note: `${philpen.tobacco.second_hand} employees are exposed to second-hand smoking.`,
         },
         {
           id: 'alcohol',
@@ -144,6 +151,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
           type: 'pie',
           labels: ['Occasional / non-drinker', 'Heavy drinker'],
           values: [philpen.alcohol.occasional_or_none, philpen.alcohol.heavy],
+          members: members('alcohol', 'occasional_or_none', 'heavy'),
           colors: [BLUE, RISK],
         },
         {
@@ -152,6 +160,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
           type: 'pie',
           labels: ['Active', 'Inactive'],
           values: [philpen.physical_activity.active, philpen.physical_activity.inactive],
+          members: members('physical_activity', 'active', 'inactive'),
           colors: [BLUE, RISK],
         },
         {
@@ -160,6 +169,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
           type: 'pie',
           labels: ['Adequate', 'Inadequate'],
           values: [philpen.fruit_veg_intake.adequate, philpen.fruit_veg_intake.inadequate],
+          members: members('fruit_veg_intake', 'adequate', 'inadequate'),
           colors: [BLUE, RISK],
         },
       ],
@@ -183,6 +193,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
             philpen.burnout.burning_out,
           ],
           colors: [OK, AMBER, ORANGE, RISK],
+          members: members('burnout', 'fine', 'be_careful', 'candidate', 'burning_out'),
         },
       ],
     },
@@ -222,7 +233,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
             philpen.blood_pressure.severe,
           ],
           colors: [OK, AMBER, ORANGE, RISK, DARK_RED],
-          note: 'Based on the first PhilPEN reading at or below 140/90 (1st or 2nd), otherwise the average of the 2nd and 3rd readings.',
+          members: members('blood_pressure', 'normal', 'elevated', 'stage1', 'stage2', 'severe'),
         },
         {
           id: 'blood-pressure-risk',
@@ -236,7 +247,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
             philpen.blood_pressure.stage1 + philpen.blood_pressure.stage2 + philpen.blood_pressure.severe,
           ],
           colors: [OK, AMBER, RISK],
-          note: 'Percentage is based on employees with a recorded BP. Employees with no BP recorded are not counted.',
+          members: members('blood_pressure', 'normal', 'elevated', ['stage1', 'stage2', 'severe']),
         },
       ],
     },
@@ -280,6 +291,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
           type: 'pie',
           labels: ['Male', 'Female'],
           values: [ame.sex.male, ame.sex.female],
+          members: members('sex', 'male', 'female'),
           colors: [BLUE, PINK],
         },
       ],
@@ -295,6 +307,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
           type: 'pie',
           labels: ['With DM', 'Normal result'],
           values: [ame.diabetes.with, ame.diabetes.normal],
+          members: members('diabetes', 'with', 'normal'),
           colors: [RISK, BLUE],
         },
         {
@@ -303,6 +316,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
           type: 'bar',
           labels: Object.keys(ame.diabetes.by_age_group),
           values: Object.values(ame.diabetes.by_age_group),
+          members: members('diabetes_by_age', ...Object.keys(ame.diabetes.by_age_group)),
           colors: [RISK],
         },
         {
@@ -311,6 +325,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
           type: 'pie',
           labels: ['With high cholesterol', 'Normal result'],
           values: [ame.cholesterol.high, ame.cholesterol.normal],
+          members: members('cholesterol', 'high', 'normal'),
           colors: [RISK, BLUE],
         },
         {
@@ -319,6 +334,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
           type: 'bar',
           labels: Object.keys(ame.cholesterol.by_age_group),
           values: Object.values(ame.cholesterol.by_age_group),
+          members: members('cholesterol_by_age', ...Object.keys(ame.cholesterol.by_age_group)),
           colors: [RISK],
         },
         {
@@ -332,6 +348,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
             ame.lipid_profile.hdl,
             ame.lipid_profile.ldl,
           ],
+          members: members('lipid_profile', 'cholesterol', 'triglyceride', 'hdl', 'ldl'),
           colors: [BLUE],
         },
         {
@@ -340,8 +357,8 @@ export function buildSections(stats: WellbeingStats): Section[] {
           type: 'pie',
           labels: ['With hypertension', 'Without hypertension'],
           values: [philpen.hypertension.with, philpen.hypertension.without],
+          members: members('hypertension', 'with', 'without'),
           colors: [RISK, BLUE],
-          note: 'Based on the PhilPEN assessment (Yes or on medication).',
         },
         {
           id: 'hypertension-age',
@@ -349,6 +366,7 @@ export function buildSections(stats: WellbeingStats): Section[] {
           type: 'bar',
           labels: Object.keys(philpen.hypertension.by_age_group),
           values: Object.values(philpen.hypertension.by_age_group),
+          members: members('hypertension_by_age', ...Object.keys(philpen.hypertension.by_age_group)),
           colors: [RISK],
         },
       ],
@@ -365,8 +383,8 @@ export function buildSections(stats: WellbeingStats): Section[] {
           distributed: true,
           labels: ['PhilPEN assessed', 'Medical exam done'],
           values: [completion.philpen_total, completion.ame_total],
+          members: members('completion', 'philpen_total', 'ame_total'),
           colors: [BLUE, OK],
-          note: 'Medical exam counts completed exams only.',
         },
         {
           id: 'completion-overlap',
@@ -375,8 +393,8 @@ export function buildSections(stats: WellbeingStats): Section[] {
           distributed: true,
           labels: ['Complete (both)', 'Assessment only', 'Medical exam only'],
           values: [completion.complete, completion.philpen_only, completion.ame_only],
+          members: members('completion', 'complete', 'philpen_only', 'ame_only'),
           colors: [OK, AMBER, BLUE],
-          note: 'Counted per employee for the selected year.',
         },
       ],
     },

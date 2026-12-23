@@ -3,48 +3,92 @@ import { computed, ref, watch } from 'vue'
 import type { ChartDef } from '@/data/wellbeing'
 import { api } from '@/utils/api'
 
-interface Employee {
+// The employees behind a dashboard chart, one tab per bar / slice
+interface Person {
   emp_id: number
   name: string
   division: string | null
   position: string | null
-  recorded: boolean
+  age?: number | null
+}
+
+interface CoverageResponse {
+  employees: (Person & { recorded: boolean })[]
+}
+
+interface MembersResponse {
+  groups: Record<string, Record<string, number[] | Record<string, number[]>>>
+  people: Record<string, Omit<Person, 'emp_id'>>
 }
 
 const props = defineProps<{
-  list: NonNullable<ChartDef['list']> | null
+  chart: ChartDef | null
   year: number
   divisions: string[]
 
-  // Filters set by the slice or bar that was clicked
-  initialStatus: 'with' | 'without'
+  // Set by the bar or slice that was clicked
+  initialTab: number
   initialDivision: string | null
 }>()
 
 const isOpen = defineModel<boolean>({ default: false })
 
-const employees = ref<Employee[]>([])
+const tabs = ref<{ label: string; people: Person[] }[]>([])
 const isLoading = ref(false)
 const errorMessage = ref('')
 
-const status = ref<'with' | 'without'>('without')
+const tab = ref(0)
 const division = ref<string | null>(null)
 const search = ref('')
 
+const byName = (a: Person, b: Person) => a.name.localeCompare(b.name)
+
+async function loadCoverage(list: NonNullable<ChartDef['list']>) {
+  const { data } = await api.get<CoverageResponse>('/dashboard/coverage', {
+    params: { year: props.year, type: list.type },
+  })
+
+  tabs.value = [
+    { label: list.withLabel, people: data.employees.filter(e => e.recorded) },
+    { label: list.withoutLabel, people: data.employees.filter(e => !e.recorded) },
+  ]
+}
+
+async function loadMembers(chart: ChartDef, members: NonNullable<ChartDef['members']>) {
+  const { data } = await api.get<MembersResponse>('/dashboard/members', {
+    params: { year: props.year },
+  })
+
+  const group = (data.groups[members.group] ?? {}) as Record<string, number[]>
+
+  tabs.value = chart.labels.map((label, i) => {
+    const parts = [members.parts[i] ?? []].flat()
+    const ids = new Set(parts.flatMap(part => group[part] ?? []))
+
+    return {
+      label,
+      people: [...ids]
+        .map(id => ({ emp_id: id, ...data.people[id] }))
+        .filter(p => p.name)
+        .sort(byName),
+    }
+  })
+}
+
 async function load() {
-  if (!props.list)
+  const chart = props.chart
+  if (!chart)
     return
 
   isLoading.value = true
   errorMessage.value = ''
-  employees.value = []
+  tabs.value = []
 
   try {
-    const { data } = await api.get<{ employees: Employee[] }>('/dashboard/coverage', {
-      params: { year: props.year, type: props.list.type },
-    })
-
-    employees.value = data.employees
+    if (chart.list)
+      await loadCoverage(chart.list)
+    else if (chart.members)
+      await loadMembers(chart, chart.members)
   }
   catch {
     errorMessage.value = 'Cannot load the list of employees.'
@@ -58,32 +102,31 @@ watch(isOpen, open => {
   if (!open)
     return
 
-  status.value = props.initialStatus
+  tab.value = props.initialTab
   division.value = props.initialDivision
   search.value = ''
   load()
 })
 
-// Division and search apply to both tabs, so the tab counts follow them
-const filtered = computed(() => {
-  const words = search.value.toLowerCase().split(/\s+/).filter(Boolean)
+// Division and search apply to every tab, so the tab counts follow them
+function matches(p: Person) {
+  const words = (search.value ?? '').toLowerCase().split(/\s+/).filter(Boolean)
 
-  return employees.value.filter(e =>
-    (!division.value || e.division === division.value)
-    && words.every(w => e.name.toLowerCase().includes(w) || String(e.emp_id) === w),
-  )
-})
+  return (!division.value || p.division === division.value)
+    && words.every(w => p.name.toLowerCase().includes(w) || String(p.emp_id) === w)
+}
 
-const withRecord = computed(() => filtered.value.filter(e => e.recorded))
-const withoutRecord = computed(() => filtered.value.filter(e => !e.recorded))
-const shown = computed(() => (status.value === 'with' ? withRecord.value : withoutRecord.value))
+const filteredTabs = computed(() => tabs.value.map(t => ({ ...t, people: t.people.filter(matches) })))
+const shown = computed(() => filteredTabs.value[tab.value]?.people ?? [])
 
-const headers = [
+// Lists built from the records show the age at the time of the assessment / exam
+const headers = computed(() => [
   { title: '#', key: 'no', sortable: false, width: 60 },
   { title: 'Name', key: 'name' },
   { title: 'Division', key: 'division' },
+  ...(props.chart?.members ? [{ title: 'Age', key: 'age', width: 80 }] : []),
   { title: 'Position', key: 'position' },
-]
+])
 </script>
 
 <template>
@@ -92,9 +135,9 @@ const headers = [
     max-width="900"
     scrollable
   >
-    <VCard v-if="list">
+    <VCard v-if="chart">
       <VCardTitle class="d-flex align-center justify-space-between pa-5 pb-2">
-        <span class="text-h5">{{ list.title }}, {{ year }}</span>
+        <span class="text-h5 text-wrap">{{ chart.title }}, {{ year }}</span>
         <VBtn
           icon="mdi-close"
           variant="text"
@@ -104,14 +147,16 @@ const headers = [
 
       <div class="px-5">
         <VTabs
-          v-model="status"
+          v-model="tab"
           color="primary"
+          show-arrows
         >
-          <VTab value="with">
-            {{ list.withLabel }} ({{ withRecord.length }})
-          </VTab>
-          <VTab value="without">
-            {{ list.withoutLabel }} ({{ withoutRecord.length }})
+          <VTab
+            v-for="(t, i) in filteredTabs"
+            :key="t.label"
+            :value="i"
+          >
+            {{ t.label }} ({{ t.people.length }})
           </VTab>
         </VTabs>
 

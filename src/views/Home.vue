@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useEventListener, useFullscreen } from '@vueuse/core'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import CoverageListDialog from '@/components/CoverageListDialog.vue'
+import ChartNamesDialog from '@/components/ChartNamesDialog.vue'
 import WellbeingChart from '@/components/WellbeingChart.vue'
 import {
   type ChartDef,
@@ -56,27 +56,33 @@ async function loadStats(year?: number | null) {
 
 onMounted(() => loadStats())
 
-// ---------- Names behind the coverage charts ----------
-const coverage = ref({
+// ---------- Names behind the charts ----------
+const names = ref({
   open: false,
-  list: null as ChartDef['list'] | null,
-  status: 'without' as 'with' | 'without',
+  chart: null as ChartDef | null,
+  tab: 0,
   division: null as string | null,
 })
 
-// The first pie slice / first bar series is "with a record"; a bar also picks its division
-function openCoverage(chart: ChartDef, point?: { seriesIndex: number; dataPointIndex: number }) {
-  if (!chart.list)
+const hasNames = (chart: ChartDef) => !!(chart.list || chart.members)
+
+// A clicked bar or slice opens its own tab. On the stacked division charts the
+// series is the tab and the bar is the division.
+function openNames(chart: ChartDef, point?: { seriesIndex: number; dataPointIndex: number }) {
+  if (!hasNames(chart))
     return
 
-  const isBar = chart.type === 'bar'
-  const firstPart = isBar ? point?.seriesIndex === 0 : point?.dataPointIndex === 0
+  const stacked = !!chart.series
+  let tab = chart.list ? 1 : 0 // the button opens "Not yet assessed" / "Without AME" first
 
-  coverage.value = {
+  if (point)
+    tab = stacked ? point.seriesIndex : point.dataPointIndex
+
+  names.value = {
     open: true,
-    list: chart.list,
-    status: point && firstPart ? 'with' : 'without',
-    division: isBar && point ? (chart.labels[point.dataPointIndex] ?? null) : null,
+    chart,
+    tab,
+    division: stacked && point ? (chart.labels[point.dataPointIndex] ?? null) : null,
   }
 }
 
@@ -372,8 +378,8 @@ function keyFigures(chart: ChartDef) {
                 <WellbeingChart
                   :chart="chart"
                   :height="280"
-                  :class="{ 'cursor-pointer': chart.list }"
-                  @select="point => openCoverage(chart, point)"
+                  :class="{ 'cursor-pointer': hasNames(chart) }"
+                  @select="point => openNames(chart, point)"
                 />
                 <p
                   v-if="chart.note"
@@ -382,7 +388,7 @@ function keyFigures(chart: ChartDef) {
                   {{ chart.note }}
                 </p>
                 <div
-                  v-if="chart.list"
+                  v-if="hasNames(chart)"
                   class="d-flex align-center justify-space-between flex-wrap gap-2 mt-2"
                 >
                   <span class="text-caption text-medium-emphasis">
@@ -392,7 +398,7 @@ function keyFigures(chart: ChartDef) {
                     size="small"
                     variant="tonal"
                     prepend-icon="mdi-account-search-outline"
-                    @click="openCoverage(chart)"
+                    @click="openNames(chart)"
                   >
                     View employees
                   </VBtn>
@@ -407,13 +413,13 @@ function keyFigures(chart: ChartDef) {
         Live data from the clinic database ({{ summary.year }}).
       </p>
 
-      <CoverageListDialog
-        v-model="coverage.open"
-        :list="coverage.list ?? null"
+      <ChartNamesDialog
+        v-model="names.open"
+        :chart="names.chart"
         :year="summary.year"
         :divisions="summary.divisions.map(d => d.code)"
-        :initial-status="coverage.status"
-        :initial-division="coverage.division"
+        :initial-tab="names.tab"
+        :initial-division="names.division"
       />
     </template>
 
